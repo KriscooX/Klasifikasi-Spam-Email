@@ -1,64 +1,52 @@
 # Klasifikasi Email Spam dengan Streamlit
 
-Struktur proyek:
+Aplikasi ini menyediakan dua sumber data:
+
+1. **Gunakan dataset bawaan**: file `data/completeSpamAssassin.csv` langsung dipakai saat aplikasi dibuka. Pengguna tidak perlu mengunggah CSV.
+2. **Unggah dataset sendiri**: pengguna dapat memilih file CSV lain melalui sidebar aplikasi.
+
+## Struktur proyek
 
 ```text
-streamlit_spam_classifier/
+streamlit_spam_classifier_with_builtin_dataset/
 ├── app.py
 ├── ml_pipeline.py
 ├── visualizations.py
 ├── requirements.txt
-└── README.md
+├── PERBAIKAN_DEPLOY.txt
+├── README.md
+└── data/
+    └── completeSpamAssassin.csv
 ```
 
-## Fungsi setiap file
+## Fungsi file
 
-- **app.py**: halaman utama Streamlit, upload CSV, tombol training, dan tampilan hasil.
+- **app.py**: halaman utama Streamlit, pemilihan sumber dataset, upload CSV, tombol training, dan tampilan hasil.
 - **ml_pipeline.py**: preprocessing, pembagian data, pipeline TF-IDF + Naive Bayes, hyperparameter tuning, dan evaluasi.
 - **visualizations.py**: confusion matrix, grafik metrik, ROC curve, Precision-Recall curve, feature importance, analisis error, dan distribusi panjang teks.
-- **requirements.txt**: library yang diperlukan saat deployment.
-
-Pemisahan hanya memindahkan fungsi ke modul berbeda. Logika inti dari kode awal tetap dipakai:
-- `Body` sebagai input teks
-- `Label` sebagai target
-- cleaning teks yang sama
-- Word TF-IDF + Character TF-IDF
-- `MultinomialNB` dan `ComplementNB`
-- `RandomizedSearchCV`, `n_iter=30`, `cv=5`, `scoring='f1'`
-- metrik accuracy, precision, recall, F1-score, confusion matrix, ROC, PR curve, dan kata indikator
+- **data/completeSpamAssassin.csv**: dataset bawaan yang dapat dipakai langsung dari aplikasi.
+- **requirements.txt**: library yang diperlukan untuk menjalankan aplikasi.
 
 ## Menjalankan secara lokal
 
-1. Buka terminal pada folder proyek.
-2. Install dependency:
-
 ```bash
 pip install -r requirements.txt
-```
-
-3. Jalankan aplikasi:
-
-```bash
 streamlit run app.py
 ```
 
 ## Deploy ke Streamlit Community Cloud
 
-1. Buat repository GitHub baru.
-2. Unggah semua file proyek ini ke repository tersebut.
-3. Buka Streamlit Community Cloud.
-4. Pilih repository GitHub tadi.
-5. Atur **Main file path** menjadi:
+1. Buat atau buka repository GitHub aplikasi.
+2. Unggah **seluruh isi folder proyek**, termasuk folder `data` dan file `data/completeSpamAssassin.csv`.
+3. Buka Streamlit Community Cloud dan pilih repository tersebut.
+4. Atur **Main file path** menjadi `app.py`.
+5. Klik **Deploy** atau **Reboot app** setelah file baru berhasil dipush.
 
-```text
-app.py
-```
+> Penting: Jangan unggah hanya file `app.py`. Folder `data` harus ikut masuk ke repository agar opsi **Gunakan dataset bawaan** bekerja di web Streamlit.
 
-6. Klik **Deploy**.
+## Format dataset upload
 
-## Format dataset
-
-Unggah file CSV dengan minimal dua kolom berikut:
+Dataset tambahan harus berformat CSV dan memiliki minimal dua kolom berikut:
 
 | Body | Label |
 |---|---:|
@@ -66,17 +54,10 @@ Unggah file CSV dengan minimal dua kolom berikut:
 | Isi email kedua | 1 |
 
 Keterangan label:
+
 - `0` = Non-Spam / Ham
 - `1` = Spam
 
-> Catatan: Training dengan `RandomizedSearchCV` dapat cukup berat pada dataset besar. Untuk deployment awal, pakai pengaturan bawaan atau kecilkan `n_iter` dari sidebar jika diperlukan.
+## Catatan deployment
 
-
-## Perbaikan untuk Streamlit Community Cloud
-
-Versi ini memakai `n_jobs=1` dan `pre_dispatch=1` pada `RandomizedSearchCV`.
-Tujuannya agar training tidak membuat banyak proses TF-IDF secara bersamaan.
-Hal tersebut sering membuat aplikasi cloud berhenti ketika tuning berjalan.
-
-Pengaturan awal antarmuka menggunakan **5 kombinasi** dan **3 fold**. Pipeline dan parameter grid tidak diubah.
-Nilai penelitian semula, yaitu `n_iter=30` dan `cv=5`, masih dapat dipilih setelah aplikasi terbukti stabil.
+Mode tuning awal memakai **5 kombinasi** dan **3 fold** agar lebih ringan untuk Streamlit Community Cloud. Proses tuning tetap menggunakan pipeline dan parameter grid yang sama seperti kode awal, tetapi dijalankan satu per satu dengan `n_jobs=1` dan `pre_dispatch=1` agar penggunaan memori lebih aman.

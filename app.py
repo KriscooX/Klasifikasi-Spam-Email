@@ -11,6 +11,7 @@ Jalankan secara lokal:
 # ==========================================
 
 import io
+from pathlib import Path
 
 import matplotlib.pyplot as plt
 import pandas as pd
@@ -46,6 +47,12 @@ st.set_page_config(
     layout="wide",
 )
 
+# File ini akan ikut diunggah ke repository GitHub, sehingga dapat
+# digunakan langsung oleh Streamlit Community Cloud tanpa upload ulang.
+DEFAULT_DATASET_PATH = (
+    Path(__file__).resolve().parent / "data" / "completeSpamAssassin.csv"
+)
+
 st.title("📧 Klasifikasi Email Spam")
 st.caption(
     "TF-IDF Word + Character N-gram dengan optimasi Naive Bayes."
@@ -53,16 +60,26 @@ st.caption(
 
 
 # ==========================================
-# 2. UPLOAD DATASET
+# 2. MEMBACA DATASET
 # ==========================================
 
 @st.cache_data(show_spinner=False)
-def read_csv_file(file_bytes: bytes) -> pd.DataFrame:
-    """Membaca CSV dengan fallback encoding yang umum digunakan."""
+def read_csv_bytes(file_bytes: bytes) -> pd.DataFrame:
+    """Membaca CSV upload dengan fallback encoding yang umum digunakan."""
     try:
         return pd.read_csv(io.BytesIO(file_bytes))
     except UnicodeDecodeError:
         return pd.read_csv(io.BytesIO(file_bytes), encoding="latin-1")
+
+
+@st.cache_data(show_spinner=False)
+def read_builtin_csv(file_path: str, modified_time_ns: int) -> pd.DataFrame:
+    """Membaca dataset bawaan yang tersimpan dalam folder proyek."""
+    del modified_time_ns  # dipakai agar cache diperbarui saat file diganti
+    try:
+        return pd.read_csv(file_path)
+    except UnicodeDecodeError:
+        return pd.read_csv(file_path, encoding="latin-1")
 
 
 def show_figure(fig) -> None:
@@ -71,7 +88,32 @@ def show_figure(fig) -> None:
     plt.close(fig)
 
 
+# ==========================================
+# 3. PILIH SUMBER DATASET DAN PENGATURAN MODEL
+# ==========================================
+
 with st.sidebar:
+    st.header("Sumber Dataset")
+
+    dataset_source = st.radio(
+        "Pilih dataset yang digunakan",
+        options=["Gunakan dataset bawaan", "Unggah dataset sendiri"],
+        index=0,
+        help=(
+            "Dataset bawaan tersedia langsung di aplikasi. "
+            "Pilih upload bila ingin menggunakan dataset CSV lain."
+        ),
+    )
+
+    uploaded_file = None
+    if dataset_source == "Unggah dataset sendiri":
+        uploaded_file = st.file_uploader(
+            "Unggah dataset CSV",
+            type=["csv"],
+            help="Dataset harus memiliki kolom Body dan Label.",
+        )
+
+    st.divider()
     st.header("Pengaturan Model")
 
     test_size_percent = st.slider(
@@ -129,44 +171,76 @@ with st.sidebar:
     )
 
 
-uploaded_file = st.file_uploader(
-    "Unggah dataset CSV",
-    type=["csv"],
-    help="Contoh nama file: completeSpamAssassin.csv",
-)
+# ==========================================
+# 4. TENTUKAN DATASET AKTIF
+# ==========================================
 
-if uploaded_file is None:
-    st.info("Unggah dataset untuk memulai proses klasifikasi.")
-    st.stop()
+if dataset_source == "Gunakan dataset bawaan":
+    if not DEFAULT_DATASET_PATH.exists():
+        st.error(
+            "Dataset bawaan tidak ditemukan. Pastikan file "
+            "`data/completeSpamAssassin.csv` ikut diunggah ke GitHub."
+        )
+        st.stop()
+
+    file_stat = DEFAULT_DATASET_PATH.stat()
+    dataset_name = "completeSpamAssassin.csv"
+    dataset_description = "Dataset bawaan aplikasi"
+    dataset_key = (
+        f"builtin:{DEFAULT_DATASET_PATH.name}:"
+        f"{file_stat.st_size}:{file_stat.st_mtime_ns}"
+    )
+
+    try:
+        raw_df = read_builtin_csv(
+            str(DEFAULT_DATASET_PATH),
+            file_stat.st_mtime_ns,
+        )
+    except Exception as exc:
+        st.error(f"Dataset bawaan tidak dapat diproses: {exc}")
+        st.stop()
+
+else:
+    if uploaded_file is None:
+        st.info("Unggah dataset CSV untuk menggunakan opsi dataset sendiri.")
+        st.stop()
+
+    dataset_name = uploaded_file.name
+    dataset_description = "Dataset yang diunggah pengguna"
+    dataset_key = f"upload:{uploaded_file.name}:{uploaded_file.size}"
+
+    try:
+        raw_df = read_csv_bytes(uploaded_file.getvalue())
+    except Exception as exc:
+        st.error(f"Dataset yang diunggah tidak dapat dibaca: {exc}")
+        st.stop()
 
 try:
-    raw_df = read_csv_file(uploaded_file.getvalue())
     cleaned_df = clean_dataset(raw_df)
 except Exception as exc:
     st.error(f"Dataset tidak dapat diproses: {exc}")
     st.stop()
 
 current_signature = (
-    uploaded_file.name,
-    uploaded_file.size,
+    dataset_key,
     test_size_percent,
     int(random_state),
     int(n_iter),
     int(cv),
 )
 
-# Hapus hasil lama saat file dataset atau pengaturan model berubah.
+# Hapus hasil lama saat sumber dataset atau pengaturan model berubah.
 if st.session_state.get("dataset_signature") != current_signature:
     st.session_state.pop("spam_model_result", None)
 
 
 # ==========================================
-# 3. CEK DAN BERSIHKAN DATASET
+# 5. INFORMASI DATASET
 # ==========================================
 
 st.success(
-    f"Dataset siap digunakan. Total data setelah pembersihan: "
-    f"**{len(cleaned_df):,}** baris."
+    f"**{dataset_description}** aktif: `{dataset_name}`. "
+    f"Total data setelah pembersihan: **{len(cleaned_df):,}** baris."
 )
 
 dataset_tab, modeling_tab, evaluation_tab, analysis_tab = st.tabs(
@@ -183,6 +257,8 @@ with dataset_tab:
 
     with left_col:
         st.subheader("Informasi Dataset")
+        st.write(f"**Sumber data:** {dataset_description}")
+        st.write(f"**Nama file:** {dataset_name}")
         st.write(f"**Jumlah data:** {len(cleaned_df):,}")
         st.write(f"**Jumlah kolom:** {len(cleaned_df.columns)}")
         st.write("**Nama kolom:**", ", ".join(cleaned_df.columns.astype(str)))
@@ -207,7 +283,7 @@ with dataset_tab:
 
 
 # ==========================================
-# 5-8. PEMBAGIAN DATA, MODEL, TUNING, EVALUASI
+# 6-9. PEMBAGIAN DATA, MODEL, TUNING, EVALUASI
 # ==========================================
 
 with modeling_tab:
@@ -272,7 +348,7 @@ if result is None:
 
 
 # ==========================================
-# 9-13. EVALUASI MODEL DAN KURVA
+# 10-14. EVALUASI MODEL DAN KURVA
 # ==========================================
 
 with evaluation_tab:
@@ -337,7 +413,7 @@ with evaluation_tab:
 
 
 # ==========================================
-# 14-17. IMPORTANCE, KESALAHAN, DAN ANALISIS TEKS
+# 15-18. IMPORTANCE, KESALAHAN, DAN ANALISIS TEKS
 # ==========================================
 
 with analysis_tab:
