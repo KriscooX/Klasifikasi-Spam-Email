@@ -1,0 +1,15 @@
+PERBAIKAN DEPLOY STREAMLIT
+
+1. Ganti seluruh file proyek lama dengan file dari paket ini.
+2. Commit dan push ke branch main di GitHub.
+3. Pada Streamlit Community Cloud, buka Manage app > Settings > Advanced settings.
+4. Pilih Python 3.12.
+5. Klik Reboot app.
+6. Saat training, gunakan pengaturan awal 5 kombinasi dan 3 fold.
+7. Jangan langsung memakai 30 kombinasi dan 5 fold pada cloud gratis.
+
+Penyebab utama masalah sebelumnya:
+Kode memakai n_jobs=-1, sehingga RandomizedSearchCV membuat banyak proses pelatihan sekaligus.
+Setiap proses membangun Word TF-IDF dan Character TF-IDF, sehingga memori cloud cepat penuh dan aplikasi berhenti tanpa pesan Python yang jelas.
+
+Pada versi ini n_jobs=1 dan pre_dispatch=1. Pipeline, fitur, algoritme, parameter kandidat, metrik, grafik, dan output tetap sama.

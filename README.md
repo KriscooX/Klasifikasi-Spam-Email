@@ -70,3 +70,13 @@ Keterangan label:
 - `1` = Spam
 
 > Catatan: Training dengan `RandomizedSearchCV` dapat cukup berat pada dataset besar. Untuk deployment awal, pakai pengaturan bawaan atau kecilkan `n_iter` dari sidebar jika diperlukan.
+
+
+## Perbaikan untuk Streamlit Community Cloud
+
+Versi ini memakai `n_jobs=1` dan `pre_dispatch=1` pada `RandomizedSearchCV`.
+Tujuannya agar training tidak membuat banyak proses TF-IDF secara bersamaan.
+Hal tersebut sering membuat aplikasi cloud berhenti ketika tuning berjalan.
+
+Pengaturan awal antarmuka menggunakan **5 kombinasi** dan **3 fold**. Pipeline dan parameter grid tidak diubah.
+Nilai penelitian semula, yaitu `n_iter=30` dan `cv=5`, masih dapat dipilih setelah aplikasi terbukti stabil.

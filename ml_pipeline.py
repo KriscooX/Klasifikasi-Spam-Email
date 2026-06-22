@@ -211,10 +211,12 @@ def tune_model(
     random_state: int = 42,
 ) -> RandomizedSearchCV:
     """
-    Menjalankan RandomizedSearchCV.
+    Menjalankan RandomizedSearchCV dengan penggunaan memori yang aman
+    untuk Streamlit Community Cloud.
 
-    Parameter default mempertahankan kode asli:
-    n_iter=30, scoring='f1', cv=5, random_state=42, n_jobs=-1.
+    Pipeline, parameter grid, scoring, dan metode optimasi tetap sama.
+    Perbedaannya hanya pada eksekusi paralel: n_jobs=1 dan pre_dispatch=1
+    mencegah banyak proses TF-IDF dibuat bersamaan di server cloud.
     """
     pipeline = build_pipeline()
 
@@ -225,7 +227,10 @@ def tune_model(
         scoring="f1",
         cv=cv,
         random_state=random_state,
-        n_jobs=-1,
+        n_jobs=1,
+        pre_dispatch=1,
+        return_train_score=False,
+        error_score="raise",
         verbose=0,
     )
 
@@ -315,11 +320,10 @@ def train_and_evaluate(
 
     return {
         "cleaned_df": cleaned_df,
-        "X_train": X_train,
+        "training_rows": len(X_train),
+        "testing_rows": len(X_test),
         "X_test": X_test,
-        "y_train": y_train,
         "y_test": y_test,
-        "search": search,
         "best_model": best_model,
         "best_params": search.best_params_,
         "best_cv_f1": search.best_score_,

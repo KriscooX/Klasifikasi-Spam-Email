@@ -67,7 +67,7 @@ def read_csv_file(file_bytes: bytes) -> pd.DataFrame:
 
 def show_figure(fig) -> None:
     """Menampilkan lalu menutup figure agar memori tetap ringan."""
-    st.pyplot(fig, use_container_width=False)
+    st.pyplot(fig, width="content")
     plt.close(fig)
 
 
@@ -95,20 +95,31 @@ with st.sidebar:
         n_iter = st.number_input(
             "Jumlah kombinasi RandomizedSearchCV",
             min_value=1,
-            max_value=100,
-            value=30,
+            max_value=30,
+            value=5,
             step=1,
-            help="Kode awal menggunakan n_iter = 30.",
+            help=(
+                "Mode aman untuk Streamlit Cloud memakai 5 kombinasi. "
+                "Nilai awal kode penelitian, yaitu 30, tetap dapat dipilih."
+            ),
         )
 
         cv = st.number_input(
             "Jumlah fold cross-validation",
             min_value=2,
-            max_value=10,
-            value=5,
+            max_value=5,
+            value=3,
             step=1,
-            help="Kode awal menggunakan cv = 5.",
+            help=(
+                "Mode aman untuk Streamlit Cloud memakai 3 fold. "
+                "Nilai awal kode penelitian, yaitu 5, tetap dapat dipilih."
+            ),
         )
+
+    st.caption(
+        "Mode aman cloud: 5 kombinasi × 3 fold, dijalankan satu per satu. "
+        "Naikkan nilai secara bertahap setelah aplikasi stabil."
+    )
 
     st.divider()
     st.info(
@@ -185,14 +196,14 @@ with dataset_tab:
             .reset_index()
             .rename(columns={"Label": "Kategori"})
         )
-        st.dataframe(distribution_df, use_container_width=True, hide_index=True)
+        st.dataframe(distribution_df, width="stretch", hide_index=True)
 
     with right_col:
         st.subheader("Distribusi Label")
         show_figure(plot_label_distribution(cleaned_df))
 
     st.subheader("Preview Dataset")
-    st.dataframe(cleaned_df.head(10), use_container_width=True)
+    st.dataframe(cleaned_df.head(10), width="stretch")
 
 
 # ==========================================
@@ -209,7 +220,7 @@ with modeling_tab:
     train_clicked = st.button(
         "Jalankan Training dan Optimasi Model",
         type="primary",
-        use_container_width=True,
+        width="stretch",
     )
 
     if train_clicked:
@@ -239,8 +250,8 @@ with modeling_tab:
         )
     else:
         metric_1, metric_2, metric_3 = st.columns(3)
-        metric_1.metric("Data Training", f"{len(result['X_train']):,}")
-        metric_2.metric("Data Testing", f"{len(result['X_test']):,}")
+        metric_1.metric("Data Training", f"{result['training_rows']:,}")
+        metric_2.metric("Data Testing", f"{result['testing_rows']:,}")
         metric_3.metric("F1 Validasi Terbaik", f"{result['best_cv_f1']:.4f}")
 
         st.subheader("Parameter Terbaik")
@@ -298,7 +309,7 @@ with evaluation_tab:
                 ],
             }
         )
-        st.dataframe(cm_data, use_container_width=True, hide_index=True)
+        st.dataframe(cm_data, width="stretch", hide_index=True)
 
     with right_col:
         st.subheader("Performa Model")
@@ -348,7 +359,7 @@ with analysis_tab:
             x_label="Skor Indikator Spam",
         )
         show_figure(spam_fig)
-        st.dataframe(spam_importance, use_container_width=True, hide_index=True)
+        st.dataframe(spam_importance, width="stretch", hide_index=True)
 
     with importance_right:
         st.markdown("#### Top 20 Kata Indikator Non-Spam")
@@ -359,7 +370,7 @@ with analysis_tab:
             x_label="Skor Indikator Non-Spam",
         )
         show_figure(nonspam_fig)
-        st.dataframe(nonspam_importance, use_container_width=True, hide_index=True)
+        st.dataframe(nonspam_importance, width="stretch", hide_index=True)
 
     st.divider()
     error_col, text_col = st.columns(2)
@@ -393,7 +404,7 @@ with analysis_tab:
     else:
         st.dataframe(
             misclassified_df,
-            use_container_width=True,
+            width="stretch",
             hide_index=True,
             column_config={
                 "Probabilitas Spam": st.column_config.NumberColumn(
