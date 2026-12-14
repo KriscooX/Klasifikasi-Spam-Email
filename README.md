@@ -5,15 +5,26 @@ Aplikasi ini menyediakan dua sumber data:
 1. **Gunakan dataset bawaan**: file `data/completeSpamAssassin.csv` langsung dipakai saat aplikasi dibuka. Pengguna tidak perlu mengunggah CSV.
 2. **Unggah dataset sendiri**: pengguna dapat memilih file CSV lain melalui sidebar aplikasi.
 
+**Demo:** https://klasifikasi-spam-email.streamlit.app/
+
+## Hasil Evaluasi
+
+Model TF-IDF + Naive Bayes setelah optimasi, diuji pada 1.209 email (830 non-spam, 379 spam):
+
+| Accuracy | Precision | Recall | F1-Score |
+|---:|---:|---:|---:|
+| 95,86% | 89,07% | 98,94% | 93,75% |
+
+Precision, recall, dan F1-score di atas adalah untuk kelas spam.
+
 ## Struktur proyek
 
 ```text
-streamlit_spam_classifier_with_builtin_dataset/
+Klasifikasi-Spam-Email/
 ├── app.py
 ├── ml_pipeline.py
 ├── visualizations.py
 ├── requirements.txt
-├── PERBAIKAN_DEPLOY.txt
 ├── README.md
 └── data/
     └── completeSpamAssassin.csv
